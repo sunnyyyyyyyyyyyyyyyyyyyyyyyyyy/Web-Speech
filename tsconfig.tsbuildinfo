@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/actionbuttons.tsx","./src/components/controlpanel.tsx","./src/components/textinput.tsx","./src/components/toast.tsx","./src/services/recorder.ts","./src/services/tts.ts","./src/store/useappstore.ts","./src/types/lamejs.d.ts","./src/utils/download.ts"],"version":"5.8.3"}
