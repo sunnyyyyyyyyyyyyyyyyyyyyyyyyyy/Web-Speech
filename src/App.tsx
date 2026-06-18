@@ -23,16 +23,28 @@ export default function App() {
       // 首次加载时，优先使用上次保存的语音
       if (!hasInitialized) {
         hasInitialized = true
-        const savedVoice = useAppStore.getState().selectedVoice
-        const voiceExists = voices.some(v => v.name === savedVoice)
+        const { selectedVoice, selectedLang, preferredGender } = useAppStore.getState()
+        const voiceExists = voices.some(v => v.name === selectedVoice)
 
         if (voiceExists) {
           // 保存的语音仍然可用，保持不变
           return
         }
 
-        // 保存的语音不可用，回退到默认
-        const defaultVoice = voices.find(v => v.lang.startsWith('zh')) || voices[0]
+        // 保存的语音不可用，根据语言和性别偏好选择默认语音
+        const pool = selectedLang === 'all'
+          ? voices
+          : voices.filter(v => v.lang.toLowerCase().startsWith(selectedLang.toLowerCase()))
+
+        let defaultVoice: typeof voices[0] | undefined
+        if (preferredGender !== 'all') {
+          const target = preferredGender === 'female' ? 'Female' : 'Male'
+          const opposite = preferredGender === 'female' ? 'Male' : 'Female'
+          defaultVoice = pool.find(v => v.gender === target) || pool.find(v => v.gender === opposite)
+        }
+        if (!defaultVoice) {
+          defaultVoice = pool.find(v => v.lang.toLowerCase().startsWith('zh')) || pool[0]
+        }
         if (defaultVoice) {
           setSelectedVoice(defaultVoice.name)
         }

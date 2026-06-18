@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Play, Square, Download, Loader2, Radio } from 'lucide-react'
+import { Play, Square, Download, Loader2, Radio, Pause } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { ttsService } from '@/services/tts'
 import { recorderService } from '@/services/recorder'
@@ -15,8 +15,10 @@ export default function ActionButtons() {
   const sentenceDelay = useAppStore((s) => s.sentenceDelay)
   const startDelay = useAppStore((s) => s.startDelay)
   const isPlaying = useAppStore((s) => s.isPlaying)
+  const isPaused = useAppStore((s) => s.isPaused)
   const isSynthesizing = useAppStore((s) => s.isSynthesizing)
   const setIsPlaying = useAppStore((s) => s.setIsPlaying)
+  const setIsPaused = useAppStore((s) => s.setIsPaused)
   const setIsSynthesizing = useAppStore((s) => s.setIsSynthesizing)
   const setProgress = useAppStore((s) => s.setProgress)
   const showToast = useAppStore((s) => s.showToast)
@@ -37,11 +39,13 @@ export default function ActionButtons() {
     ttsService.setEvents({
       onStart: () => {
         setIsPlaying(true)
+        setIsPaused(false)
         setProgress(0)
       },
       onEnd: () => {
         if (!loop) {
           setIsPlaying(false)
+          setIsPaused(false)
           setProgress(100)
           setTimeout(() => setProgress(0), 500)
         }
@@ -61,6 +65,7 @@ export default function ActionButtons() {
   const handleStop = () => {
     ttsService.stop()
     setIsPlaying(false)
+    setIsPaused(false)
     setProgress(0)
 
     if (recordingRef.current) {
@@ -69,6 +74,19 @@ export default function ActionButtons() {
       const blob = recorderService.stop()
       if (blob) {
         showToast('info', '录制已停止，未生成完整音频')
+      }
+    }
+  }
+
+  const handlePauseResume = () => {
+    if (!isPlaying) return
+    if (isPaused) {
+      if (ttsService.resume()) {
+        setIsPaused(false)
+      }
+    } else {
+      if (ttsService.pause()) {
+        setIsPaused(true)
       }
     }
   }
@@ -188,6 +206,24 @@ export default function ActionButtons() {
       >
         <Square size={18} />
         停止
+      </button>
+
+      <button
+        onClick={handlePauseResume}
+        disabled={!isPlaying || isSynthesizing}
+        className="btn-secondary flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        {isPaused ? (
+          <>
+            <Play size={18} />
+            继续
+          </>
+        ) : (
+          <>
+            <Pause size={18} />
+            暂停
+          </>
+        )}
       </button>
 
       <button

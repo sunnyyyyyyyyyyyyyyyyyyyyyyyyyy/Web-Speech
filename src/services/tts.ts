@@ -18,6 +18,7 @@ class TTSService {
   private sentenceDelay = 0
   private startDelay = 0
   private loopCount = 0
+  private isPaused = false
 
   configure(voiceName: string, rate: number, pitch: number, volume: number) {
     this.voiceName = voiceName
@@ -51,6 +52,7 @@ class TTSService {
     this.chunks = this.chunkText(text)
     this.currentChunkIndex = 0
     this.isPlaying = true
+    this.isPaused = false
     this.loopCount = 0
     this.events.onStart?.()
 
@@ -182,31 +184,55 @@ class TTSService {
     }
   }
 
+  pause() {
+    if (!this.isPlaying || this.isPaused) return false
+    if (window.speechSynthesis) {
+      window.speechSynthesis.pause()
+    }
+    this.isPaused = true
+    return true
+  }
+
+  resume() {
+    if (!this.isPlaying || !this.isPaused) return false
+    if (window.speechSynthesis) {
+      window.speechSynthesis.resume()
+    }
+    this.isPaused = false
+    return true
+  }
+
   stop() {
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel()
     }
     this.isPlaying = false
+    this.isPaused = false
     this.currentChunkIndex = 0
     this.loopCount = 0
+  }
+
+  getPaused() {
+    return this.isPaused
+  }
+
+  private guessGender(name: string): 'Female' | 'Male' | 'neutral' {
+    const n = name.toLowerCase()
+    const femaleNames = ['female', 'woman', 'girl', 'zira', 'jenny', 'sonia', 'natasha', 'hana', 'xiaoxiao', 'xiaoyi', 'libby', 'aria', 'vicki', 'yuna', 'laura', 'emma', 'susan', 'catherine', 'francesca', 'lisa', 'tatyana']
+    const maleNames = ['male', 'man', 'boy', 'david', 'mark', 'james', 'stefan', 'tony', 'yunxi', 'yunjian', 'liam', 'guy', 'diego', 'ricardo', 'pavel']
+    if (femaleNames.some(k => n.includes(k))) return 'Female'
+    if (maleNames.some(k => n.includes(k))) return 'Male'
+    return 'neutral'
   }
 
   getVoices() {
     const voices = window.speechSynthesis.getVoices()
     return voices.map(v => {
-      let gender: 'Female' | 'Male' | 'neutral' = 'neutral'
-      const nameLower = v.name.toLowerCase()
-      if (nameLower.includes('female') || nameLower.includes('女') || nameLower.includes('xiaoxiao') || nameLower.includes('aria')) {
-        gender = 'Female'
-      } else if (nameLower.includes('male') || nameLower.includes('男') || nameLower.includes('yunxi') || nameLower.includes('guy')) {
-        gender = 'Male'
-      }
-
       return {
         name: v.name,
         displayName: `${v.name} (${v.lang})`,
         lang: v.lang,
-        gender,
+        gender: this.guessGender(v.name),
       }
     })
   }

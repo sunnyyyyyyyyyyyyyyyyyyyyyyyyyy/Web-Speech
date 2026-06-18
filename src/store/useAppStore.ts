@@ -10,6 +10,8 @@ interface PersistedSettings {
   loop: boolean
   sentenceDelay: number
   startDelay: number
+  selectedLang: string
+  preferredGender: 'male' | 'female' | 'all'
 }
 
 function loadSettings(): Partial<PersistedSettings> {
@@ -51,6 +53,8 @@ export interface AppState {
   loop: boolean
   sentenceDelay: number
   startDelay: number
+  selectedLang: string
+  preferredGender: 'male' | 'female' | 'all'
   isPlaying: boolean
   isPaused: boolean
   isSynthesizing: boolean
@@ -66,6 +70,8 @@ export interface AppState {
   setLoop: (loop: boolean) => void
   setSentenceDelay: (delay: number) => void
   setStartDelay: (delay: number) => void
+  setSelectedLang: (lang: string) => void
+  setPreferredGender: (gender: 'male' | 'female' | 'all') => void
   setIsPlaying: (isPlaying: boolean) => void
   setIsPaused: (isPaused: boolean) => void
   setIsSynthesizing: (isSynthesizing: boolean) => void
@@ -75,68 +81,77 @@ export interface AppState {
   resetParams: () => void
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
-  text: '',
-  voices: [],
-  selectedVoice: saved.selectedVoice ?? '',
-  rate: saved.rate ?? 1.0,
-  pitch: saved.pitch ?? 1.0,
-  volume: saved.volume ?? 1.0,
-  loop: saved.loop ?? false,
-  sentenceDelay: saved.sentenceDelay ?? 0,
-  startDelay: saved.startDelay ?? 0,
-  isPlaying: false,
-  isPaused: false,
-  isSynthesizing: false,
-  progress: 0,
-  toast: { show: false, type: 'info', message: '' },
+export const useAppStore = create<AppState>((set, get) => {
+  const persist = () => {
+    const { selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay, selectedLang, preferredGender } = get()
+    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay, selectedLang, preferredGender })
+  }
 
-  setText: (text) => set({ text }),
-  setVoices: (voices) => set({ voices }),
-  setSelectedVoice: (selectedVoice) => {
-    set({ selectedVoice })
-    const { rate, pitch, volume, loop, sentenceDelay, startDelay } = get()
-    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay })
-  },
-  setRate: (rate) => {
-    set({ rate })
-    const { selectedVoice, pitch, volume, loop, sentenceDelay, startDelay } = get()
-    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay })
-  },
-  setPitch: (pitch) => {
-    set({ pitch })
-    const { selectedVoice, rate, volume, loop, sentenceDelay, startDelay } = get()
-    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay })
-  },
-  setVolume: (volume) => {
-    set({ volume })
-    const { selectedVoice, rate, pitch, loop, sentenceDelay, startDelay } = get()
-    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay })
-  },
-  setLoop: (loop) => {
-    set({ loop })
-    const { selectedVoice, rate, pitch, volume, sentenceDelay, startDelay } = get()
-    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay })
-  },
-  setSentenceDelay: (sentenceDelay) => {
-    set({ sentenceDelay })
-    const { selectedVoice, rate, pitch, volume, loop, startDelay } = get()
-    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay })
-  },
-  setStartDelay: (startDelay) => {
-    set({ startDelay })
-    const { selectedVoice, rate, pitch, volume, loop, sentenceDelay } = get()
-    saveSettings({ selectedVoice, rate, pitch, volume, loop, sentenceDelay, startDelay })
-  },
-  setIsPlaying: (isPlaying) => set({ isPlaying }),
-  setIsPaused: (isPaused) => set({ isPaused }),
-  setIsSynthesizing: (isSynthesizing) => set({ isSynthesizing }),
-  setProgress: (progress) => set({ progress }),
-  showToast: (type, message) => set({ toast: { show: true, type, message } }),
-  hideToast: () => set({ toast: { show: false, type: 'info', message: '' } }),
-  resetParams: () => {
-    set({ rate: 1.0, pitch: 1.0, volume: 1.0, loop: false, sentenceDelay: 0, startDelay: 0 })
-    const { selectedVoice } = get()
-    saveSettings({ selectedVoice, rate: 1.0, pitch: 1.0, volume: 1.0, loop: false, sentenceDelay: 0, startDelay: 0 })
-  },
-}))
+  return {
+    text: '',
+    voices: [],
+    selectedVoice: saved.selectedVoice ?? '',
+    rate: saved.rate ?? 1.0,
+    pitch: saved.pitch ?? 1.0,
+    volume: saved.volume ?? 1.0,
+    loop: saved.loop ?? false,
+    sentenceDelay: saved.sentenceDelay ?? 0,
+    startDelay: saved.startDelay ?? 0,
+    selectedLang: saved.selectedLang ?? 'all',
+    preferredGender: saved.preferredGender ?? 'all',
+    isPlaying: false,
+    isPaused: false,
+    isSynthesizing: false,
+    progress: 0,
+    toast: { show: false, type: 'info', message: '' },
+
+    setText: (text) => set({ text }),
+    setVoices: (voices) => set({ voices }),
+    setSelectedVoice: (selectedVoice) => {
+      set({ selectedVoice })
+      persist()
+    },
+    setRate: (rate) => {
+      set({ rate })
+      persist()
+    },
+    setPitch: (pitch) => {
+      set({ pitch })
+      persist()
+    },
+    setVolume: (volume) => {
+      set({ volume })
+      persist()
+    },
+    setLoop: (loop) => {
+      set({ loop })
+      persist()
+    },
+    setSentenceDelay: (sentenceDelay) => {
+      set({ sentenceDelay })
+      persist()
+    },
+    setStartDelay: (startDelay) => {
+      set({ startDelay })
+      persist()
+    },
+    setSelectedLang: (selectedLang) => {
+      set({ selectedLang })
+      persist()
+    },
+    setPreferredGender: (preferredGender) => {
+      set({ preferredGender })
+      persist()
+    },
+    setIsPlaying: (isPlaying) => set({ isPlaying }),
+    setIsPaused: (isPaused) => set({ isPaused }),
+    setIsSynthesizing: (isSynthesizing) => set({ isSynthesizing }),
+    setProgress: (progress) => set({ progress }),
+    showToast: (type, message) => set({ toast: { show: true, type, message } }),
+    hideToast: () => set({ toast: { show: false, type: 'info', message: '' } }),
+    resetParams: () => {
+      set({ rate: 1.0, pitch: 1.0, volume: 1.0, loop: false, sentenceDelay: 0, startDelay: 0 })
+      persist()
+    },
+  }
+})
